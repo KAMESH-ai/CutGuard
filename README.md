@@ -31,11 +31,33 @@ DIEM, 30 test videos, 196 hard cuts, first 30 frames after each cut.
 | ViNet-S, fine-tuned | 0.7230 | 3.048 | 0.583 | 0.931 | 0.0534 | 0.0845 | 1.37 |
 | **CutGuard, fine-tuned (ours)** | **0.7286** | **3.080** | **0.591** | **0.932** | 0.0467 | 0.0790 | **1.32** |
 
+**Reset** uses only `P_new`. **Fixed fade** moves from `P_old` to `P_new` over 20 frames with a
+simple formula instead of a learned controller.
+
 Bold marks the best value in each column. Compared with ViNet-S: CC +0.033 (95% interval
 0.023 to 0.041) and Excess Bleed 23% lower. Gaze inside the 9:16 crop rises from 88.1% to
 88.9%.
 
 ![Comparison](results/comparison_chart.png)
+
+### Whole-video and object-boundary results
+
+Two 3-second windows from each of the 30 test videos.
+
+| Method | CC ↑ | NSS ↑ | SIM ↑ | AUC-J ↑ | s-AUC ↑ | TCC ↑ | Flicker (ideal 1) | Object gap to human ↓ |
+|---|---|---|---|---|---|---|---|---|
+| Static (one frame) | 0.662 | 3.068 | 0.529 | 0.906 | 0.733 | 0.758 | **0.828** | 0.157 |
+| ViNet-S (baseline) | 0.711 | 3.281 | 0.572 | 0.921 | **0.773** | 0.791 | 0.814 | 0.135 |
+| ViNet-S, fine-tuned | 0.745 | 3.317 | 0.589 | **0.924** | 0.769 | 0.790 | 0.738 | 0.136 |
+| **CutGuard (ours)** | **0.747** | **3.326** | **0.591** | **0.924** | 0.770 | **0.793** | 0.734 | **0.133** |
+
+Against ViNet-S, CC, SIM and AUC-J are clearly better and flicker is clearly worse. NSS,
+s-AUC, TCC and object gap show no clear difference.
+
+- **TCC** (temporal change consistency): SSIM between the frame-to-frame changes of the
+  prediction and of human gaze, following Zhang et al., ICCV 2019.
+- **Object gap:** difference between model and human attention inside the attended object,
+  outlined by SAM 2 at the gaze peak (410 frames; some masks are imperfect).
 
 ### Our boundary-consistency measures
 
@@ -77,6 +99,7 @@ python infer.py input.mp4 --out output.mp4
 | `weights/` | Fine-tuned ViNet-S and controller |
 | `notebooks/01_round1.ipynb` | Data preparation, cut detection, cut windows, Round 1 tests |
 | `notebooks/02_finetune.ipynb` | Fine-tuning and controller training |
+| `notebooks/03_metrics.ipynb` | Whole-video metrics, bleed penalty test, SAM 2 metric |
 | `results/` | Tables and charts |
 | `demo/` | Demo video |
 
@@ -87,11 +110,11 @@ your setup. Outputs are cleared.
 
 - **Not real time:** one ViNet-S pass takes about 121 ms on a Tesla T4, and two passes are
   needed just after a cut. Phone speed and power are not measured.
-- Within-shot flicker and object-boundary alignment are not improved.
+- Object-boundary alignment is not improved, and within-shot flicker is slightly worse than
+  ViNet-S (0.73 against 0.81, ideal 1), mostly because of fine-tuning.
 - Resetting at cuts gives lower Excess Bleed than ours, but much lower CC.
 - The gain in the 9:16 crop is small: clearly better on 8 of 196 cuts, clearly worse on 2.
 - One dataset; cuts were detected automatically and only a sample was checked; the 30 test
   videos were used in several experiments.
-- TCC and s-AUC are not reported yet.
 
 See [NOTICE.md](NOTICE.md) for licences.

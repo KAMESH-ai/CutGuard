@@ -8,3 +8,4 @@ For non-commercial research use only.
   gaze files are included here.
 - TransNet V2: MIT, https://github.com/soCzech/TransNetV2
 - Sintel: (c) Blender Foundation | durian.blender.org, CC BY 3.0
+- SAM 2: Apache 2.0, https://github.com/facebookresearch/sam2 (used for evaluation only)
