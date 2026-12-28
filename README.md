@@ -98,7 +98,7 @@ python infer.py input.mp4 --out output.mp4
 | `evaluate.py` | Scores saved cut windows |
 | `weights/` | Fine-tuned ViNet-S and controller |
 | `notebooks/01_round1.ipynb` | Data preparation, cut detection, cut windows, Round 1 tests |
-| `notebooks/02_finetune.ipynb` | Fine-tuning and controller training |
+| `notebooks/02_finetune.ipynb` | Fine-tuning, controller training, comparison, v2 experiment |
 | `notebooks/03_metrics.ipynb` | Whole-video metrics, bleed penalty test, SAM 2 metric |
 | `results/` | Tables and charts |
 | `demo/` | Demo video |
