@@ -25,14 +25,15 @@ DIEM, 30 test videos, 196 hard cuts, first 30 frames after each cut.
 | Method | CC ↑ | NSS ↑ | SIM ↑ | AUC-J ↑ | Excess Bleed ↓ | Total Gap ↓ | Recovery (frames) ↓ |
 |---|---|---|---|---|---|---|---|
 | ViNet-S (baseline) | 0.6955 | 2.989 | 0.565 | 0.928 | 0.0606 | 0.0858 | 2.05 |
-| Reset at cuts | 0.6434 | 2.770 | 0.532 | 0.915 | 0.0387 | 0.0947 | 5.77 |
-| Fixed fade | 0.7044 | 3.034 | 0.570 | 0.930 | 0.0489 | 0.0766 | 1.92 |
+| Reset at cuts | 0.6434 | 2.770 | 0.532 | 0.915 | **0.0387** | 0.0947 | 5.77 |
+| Fixed fade | 0.7044 | 3.034 | 0.570 | 0.930 | 0.0489 | **0.0766** | 1.92 |
 | CutGuard, Round 1 | 0.7100 | 3.050 | 0.579 | 0.930 | 0.0483 | 0.0781 | 1.71 |
 | ViNet-S, fine-tuned | 0.7230 | 3.048 | 0.583 | 0.931 | 0.0534 | 0.0845 | 1.37 |
-| **CutGuard, fine-tuned** | **0.7286** | **3.080** | **0.591** | **0.932** | 0.0467 | 0.0790 | **1.32** |
+| **CutGuard, fine-tuned (ours)** | **0.7286** | **3.080** | **0.591** | **0.932** | 0.0467 | 0.0790 | **1.32** |
 
-Compared with ViNet-S: CC +0.033 (95% interval 0.023 to 0.041) and Excess Bleed 23% lower.
-Gaze inside the 9:16 crop rises from 88.1% to 88.9%.
+Bold marks the best value in each column. Compared with ViNet-S: CC +0.033 (95% interval
+0.023 to 0.041) and Excess Bleed 23% lower. Gaze inside the 9:16 crop rises from 88.1% to
+88.9%.
 
 ![Comparison](results/comparison_chart.png)
 
@@ -46,13 +47,17 @@ Gaze inside the 9:16 crop rises from 88.1% to 88.9%.
 
 ## Demo
 
-[Watch the demo video](demo/cutguard_sintel.mp4): original ViNet-S (blue) and CutGuard (red) on the Sintel trailer. This clip has no eye-tracking data, so it shows how the crop behaves, not which model is more accurate.
+[Watch the demo video](demo/cutguard_sintel.mp4): original ViNet-S (blue) and CutGuard (red)
+on the Sintel trailer. This clip has no eye-tracking data, so it shows how the crop behaves,
+not which model is more accurate.
 
 Sintel (c) Blender Foundation | durian.blender.org, CC BY 3.0
 
 ## Run it
 
 ```bash
+git clone https://github.com/KAMESH-ai/CutGuard.git
+cd CutGuard
 pip install -r requirements.txt
 pip install --no-deps transnetv2-pytorch ffmpeg-python future
 git clone https://github.com/ViNet-Saliency/vinet_v2
@@ -71,11 +76,12 @@ python infer.py input.mp4 --out output.mp4
 | `evaluate.py` | Scores saved cut windows |
 | `weights/` | Fine-tuned ViNet-S and controller |
 | `notebooks/01_round1.ipynb` | Data preparation, cut detection, cut windows, Round 1 tests |
-| `notebooks/02_finetune.ipynb` | Fine-tuning, controller training, comparison, ablation |
+| `notebooks/02_finetune.ipynb` | Fine-tuning and controller training |
 | `results/` | Tables and charts |
-| `demo/`, `presentation/` | Demo video and slides |
+| `demo/` | Demo video |
 
-The notebooks were written for Kaggle with the DIEM dataset attached; outputs are cleared.
+The notebooks were run on Tesla T4 GPUs with the DIEM dataset. Change the file paths to match
+your setup. Outputs are cleared.
 
 ## Limitations
 
