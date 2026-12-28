@@ -1,0 +1,13 @@
+method,part,cuts,CC,ExcessBleed,UnderBleed,TotalGap
+ViNet-S DHF1K,hard,196,0.6955,0.0606,0.0252,0.0858
+CutGuard DHF1K,hard,196,0.7099,0.0481,0.0289,0.077
+Round1 spatial.pt,hard,196,0.71,0.0483,0.0298,0.0781
+ViNet-S finetuned,hard,196,0.723,0.0534,0.0311,0.0845
+CutGuard finetuned,hard,196,0.7286,0.0467,0.0324,0.079
+FT + old controller,hard,196,0.7276,0.0468,0.0339,0.0807
+ViNet-S DHF1K,gradual,36,0.738,0.0479,0.0083,0.0563
+CutGuard DHF1K,gradual,36,0.7463,0.0433,0.0091,0.0523
+Round1 spatial.pt,gradual,36,0.7464,0.0434,0.0092,0.0527
+ViNet-S finetuned,gradual,36,0.7643,0.0482,0.0071,0.0553
+CutGuard finetuned,gradual,36,0.7669,0.045,0.0081,0.0531
+FT + old controller,gradual,36,0.7682,0.0449,0.0086,0.0535

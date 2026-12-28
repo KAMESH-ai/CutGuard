@@ -1,0 +1,7 @@
+vinet_v2/
+__pycache__/
+.DS_Store
+.ipynb_checkpoints/
+*.npz
+*.npy
+*.raw.mp4
