@@ -102,6 +102,7 @@ python infer.py input.mp4 --out output.mp4
 | `notebooks/03_metrics.ipynb` | Whole-video metrics, bleed penalty test, SAM 2 metric |
 | `results/` | Tables and charts |
 | `demo/` | Demo video |
+| `presentation/` | Slides |
 
 The notebooks were run on Tesla T4 GPUs with the DIEM dataset. Change the file paths to match
 your setup. Outputs are cleared.
