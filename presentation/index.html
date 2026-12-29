@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CutGuard | Team Saccade | SIC Hackathon 2026</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* === THEME (the five palette colours; change here) === */
+:root{
+  --ink:#030712; --blue:#1D4ED8; --cyan:#22D3EE; --lime:#A3E635; --snow:#F9FAFB;
+  --mute:rgba(249,250,251,.68); --line:rgba(34,211,238,.22);
+  --panel:linear-gradient(150deg,rgba(29,78,216,.22),rgba(3,7,18,.86) 62%);
+  --display:'Bricolage Grotesque','Trebuchet MS',sans-serif;
+  --body:'Instrument Sans','Segoe UI',sans-serif;
+  --mono:'JetBrains Mono',Consolas,monospace;
+  --stage-bg:#030712; --slide-bg:transparent; --ease:cubic-bezier(.16,1,.3,1);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+
+/* === FIXED STAGE (viewport-base.css) === */
+html,body{width:100%;height:100%;margin:0;overflow:hidden;background:var(--stage-bg,#000)}
+.deck-viewport{position:fixed;inset:0;overflow:hidden;background:var(--stage-bg,#000)}
+.deck-stage{position:absolute;left:0;top:0;width:1920px;height:1080px;overflow:hidden;transform-origin:0 0;background:var(--ink)}
+.slide{position:absolute;inset:0;width:1920px;height:1080px;overflow:hidden;display:block;visibility:hidden;opacity:0;pointer-events:none;background:var(--slide-bg,#fff)}
+.slide.active,.slide.visible{visibility:visible;opacity:1;pointer-events:auto;z-index:1}
+img,video,canvas,svg{max-width:100%;max-height:100%}
+.deck-controls{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:1000}
+@media print{
+  html,body{width:1920px;height:auto;overflow:visible;background:#fff}
+  .deck-viewport{position:static;overflow:visible;background:#fff}
+  .deck-stage{position:static;width:auto;height:auto;transform:none!important;background:none}
+  .slide{position:relative;display:block!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important;width:1920px;height:1080px;break-after:page;page-break-after:always;background:var(--ink);-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .slide:last-child{break-after:auto;page-break-after:auto}
+  .deck-controls{display:none!important}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.2s!important}}
+
+/* === 3D SLIDE TRANSITION === */
+.deck-stage{perspective:2200px}
+#space{position:absolute;inset:0;z-index:0}
+.slide{color:var(--snow);font-family:var(--body);transform:translateZ(-900px) rotateY(32deg) translateX(520px);transition:transform 1s var(--ease),opacity .6s ease,visibility 0s linear 1s}
+.slide.past{transform:translateZ(-900px) rotateY(-32deg) translateX(-520px)}
+.slide.active{transform:none;transition:transform 1s var(--ease),opacity .6s ease,visibility 0s}
+.r{opacity:0;transform:translate3d(0,44px,-160px) rotateX(-18deg);transition:opacity .8s var(--ease),transform .9s var(--ease);transition-delay:calc(var(--d,0)*.12s + .25s)}
+.slide.visible .r{opacity:1;transform:none}
+
+/* === TYPE === */
+.head{position:absolute;left:96px;top:70px;right:96px}
+.kicker{font:800 33px/1.2 var(--display);letter-spacing:.06em;text-transform:uppercase;color:var(--cyan);margin-bottom:16px}
+h1,h2,h3{font-family:var(--display);font-weight:800;letter-spacing:-.02em;line-height:1.04}
+h2{font-size:66px;max-width:1600px}
+h3{font-size:34px}
+em{font-style:normal;color:var(--lime)}
+i.o{font-style:normal;color:var(--cyan)}
+ul{list-style:none}
+ul.pts li{position:relative;font-size:35px;line-height:1.4;padding-left:44px;margin-bottom:36px}
+ul.pts li::before,.left-out li::before{content:"";position:absolute;left:2px;top:calc(.7em - 11px);border-style:solid;border-width:11px 0 11px 19px;border-color:transparent transparent transparent var(--cyan)}
+.idea{position:absolute;left:96px;right:96px;bottom:50px;display:flex;gap:28px;align-items:center;border-top:2px solid var(--line);padding-top:22px;font-size:33px;line-height:1.35;font-weight:600;color:#fff}
+.idea b{font:800 24px var(--display);letter-spacing:.1em;text-transform:uppercase;color:var(--ink);background:var(--lime);padding:10px 16px;white-space:nowrap}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:34px;box-shadow:0 40px 80px rgba(0,0,0,.55)}
+.tilt{transform-style:preserve-3d;transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .25s ease-out}
+.cap{font:400 18px var(--mono);color:var(--mute)}
+table{border-collapse:separate;border-spacing:0;width:100%;font-size:29px;background:rgba(3,7,18,.85);border:2px solid var(--line);border-radius:18px;overflow:hidden;box-shadow:0 30px 70px rgba(0,0,0,.55)}
+th{font:800 28px/1.2 var(--display);letter-spacing:.01em;color:#fff;text-align:left;padding:22px 26px;background:rgba(29,78,216,.6);border-bottom:3px solid var(--cyan)}
+td{padding:21px 26px;border-bottom:1px solid rgba(249,250,251,.12)}
+tr:nth-child(odd) td{background:rgba(29,78,216,.1)}
+tr:last-child td{border-bottom:0}
+td:first-child{font-weight:600}
+tr.us td{background:rgba(163,230,53,.16);color:var(--lime);font-weight:600}
+td b{color:var(--lime)}
+
+/* === SLIDE 1: TITLE === */
+.s1 h1{font-size:212px;line-height:.92}
+.s1 .sub{font:700 52px/1.3 var(--display);margin:48px 0 44px;max-width:860px}
+.s1 .lead{font-size:40px;line-height:1.5;color:var(--lime);max-width:800px;font-weight:600}
+.s1 .team{margin-top:76px;font-family:var(--display);letter-spacing:-.01em}
+.s1 .team p{font-weight:700;font-size:40px;line-height:1.3;margin-bottom:24px}
+.s1 .team p.t{font-weight:800;font-size:44px;color:var(--cyan);text-transform:uppercase}
+.s1 .team p.col{font-size:36px;margin-bottom:0}
+.rig{position:absolute;right:70px;top:220px;width:880px;height:640px;perspective:1400px;zoom:.9}
+.scene{position:absolute;inset:0;transform-style:preserve-3d;animation:sway 11s ease-in-out infinite}
+@keyframes sway{0%,100%{transform:rotateY(-22deg) rotateX(7deg)}50%{transform:rotateY(-6deg) rotateX(-2deg)}}
+.wide{position:absolute;left:0;top:90px;width:700px;height:291px;border:2px solid var(--line);box-shadow:0 50px 90px #000}
+.wide img{width:100%;height:100%;display:block}
+.box{position:absolute;top:0;height:100%;width:164px;border:5px solid var(--lime);box-shadow:0 0 34px var(--lime);animation:scan 7s var(--ease) infinite}
+@keyframes scan{0%,12%{left:90px}45%,65%{left:221px}100%{left:221px}}
+.phone{position:absolute;right:20px;top:150px;width:262px;height:474px;padding:12px;border-radius:40px;background:#030712;border:3px solid var(--cyan);transform:translateZ(190px);box-shadow:-30px 50px 90px #000}
+.phone img{width:100%;height:100%;object-fit:cover;border-radius:28px}
+.wireframe{position:absolute;left:221px;top:90px;width:164px;height:291px;border:2px dashed var(--lime);transform:translateZ(90px);opacity:.6}
+
+/* === SLIDE 2: VOTE (3D flip cards) === */
+.vote{position:absolute;right:120px;top:250px;display:flex;gap:56px;perspective:1600px;transition:opacity .5s,transform .7s var(--ease)}
+.flip{width:330px;height:594px;position:relative;transform-style:preserve-3d;transition:transform 1s var(--ease)}
+.face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border:5px solid var(--snow);border-radius:16px;overflow:hidden;background:var(--ink)}
+.face img{width:100%;height:100%;object-fit:cover}
+.tag{position:absolute;left:0;right:0;bottom:0;padding:18px;text-align:center;font:800 40px var(--display);background:rgba(3,7,18,.88)}
+.face.back{transform:rotateY(180deg)}
+.face.back.o{border-color:var(--blue)} .face.back.n{border-color:var(--lime);box-shadow:0 0 60px rgba(163,230,53,.4)}
+.face.back.o .tag{background:var(--blue)} .face.back.n .tag{background:var(--lime);color:var(--ink)}
+[data-phase="1"] .flip{transform:rotateY(180deg)}
+.ask{position:absolute;right:120px;top:866px;width:716px;text-align:center;font:700 32px var(--display);color:var(--cyan);transition:opacity .4s}
+.graph{position:absolute;right:96px;top:250px;width:840px;height:600px;opacity:0;transform:rotateY(-40deg) translateZ(-300px);transition:opacity .6s,transform .9s var(--ease);pointer-events:none;padding:28px}
+[data-phase="2"] .graph{opacity:1;transform:rotateY(-4deg);pointer-events:auto}
+[data-phase="2"] .vote,[data-phase="2"] .ask{opacity:0;transform:translateZ(-500px)}
+
+/* === SLIDE 3: THREE BOXES === */
+.three{position:absolute;left:96px;right:96px;top:300px;display:grid;grid-template-columns:repeat(3,1fr);gap:44px;perspective:1500px}
+.three .card{height:460px}
+.three .card.g{filter:saturate(0);opacity:.74}
+.three .card.us{border:3px solid var(--lime);background:linear-gradient(160deg,rgba(163,230,53,.22),#030712 70%)}
+.three p{font-size:30px;line-height:1.4;margin-top:20px;color:var(--mute)}
+.mem{height:170px;display:flex;gap:6px;align-items:flex-end;margin-bottom:34px}
+.mem s{flex:1;background:var(--blue);height:100%;border-radius:3px;transform-origin:bottom;animation:bob 3s ease-in-out infinite;animation-delay:calc(var(--i)*-.13s)}
+.mem s.z{background:rgba(249,250,251,.1)}
+.mem s.l{background:var(--lime)}
+@keyframes bob{50%{transform:scaleY(.82)}}
+.proof{position:absolute;left:96px;top:800px;font:600 28px var(--mono);color:var(--snow)}
+
+/* === SLIDE 4: BETA GRID === */
+.s4l{position:absolute;left:96px;top:250px;width:1030px}
+.s4l ul.pts li{font-size:34px;margin-bottom:20px}
+.s4l table{margin-top:46px;font-size:28px}
+.s4l th,.s4l td{padding:12px 26px}
+.betabox{position:absolute;right:50px;top:270px;width:690px;text-align:center;perspective:1300px}
+.betabox .cap{font-size:20px;color:var(--snow);white-space:nowrap}
+.betabox .scale span.ramp{width:220px}
+#beta{display:block;width:600px;height:350px;transform:rotateX(44deg) rotateZ(-10deg);border:2px solid var(--line);box-shadow:0 70px 90px rgba(0,0,0,.7);margin:30px auto 80px}
+.scale{display:flex;gap:16px;align-items:center;justify-content:center;margin-bottom:14px}
+.scale span.ramp{width:300px;height:16px;background:linear-gradient(90deg,#030712,#1D4ED8,#22D3EE,#A3E635);border:1px solid var(--line)}
+
+/* === SLIDE 5: ARCHITECTURE === */
+.flow{position:absolute;left:96px;right:96px;top:250px;height:560px;transform-style:preserve-3d}
+.flow svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.flow path{fill:none;stroke:var(--cyan);stroke-width:3;stroke-dasharray:10 12;animation:dash 1s linear infinite}
+@keyframes dash{to{stroke-dashoffset:-22}}
+.node{position:absolute;width:270px;height:124px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;border:2px solid var(--blue);border-radius:14px;background:#030712;box-shadow:10px 12px 0 rgba(29,78,216,.45);font:700 28px var(--display)}
+.node small{font:400 19px var(--body);color:var(--mute);margin-top:6px}
+.node.us{border-color:var(--lime);background:var(--lime);color:var(--ink);box-shadow:12px 14px 0 rgba(163,230,53,.3)}
+.node.us small{color:var(--ink)}
+.lbl{position:absolute;font:600 22px var(--mono);color:var(--cyan)}
+.steps5{position:absolute;left:96px;right:96px;top:824px;display:flex;justify-content:space-between;font:800 31px var(--display);color:#fff}
+.steps5 span{display:flex;align-items:center;gap:14px}
+.steps5 span b{display:grid;place-items:center;width:50px;height:50px;border-radius:50%;background:var(--lime);color:var(--ink);font:800 29px var(--display)}
+
+/* === SLIDE 6: LAYER STACK === */
+.s6l{position:absolute;left:96px;top:236px;width:850px}
+.s6l ul.pts li{font-size:34px;margin-bottom:22px}
+.formula{font:600 33px var(--mono);border:2px solid var(--lime);border-radius:12px;padding:24px;margin-top:20px;text-align:center}
+.s6l .formula{margin:48px 0 52px}
+.s6l .strip{margin-top:20px}
+.s6l .cap{font-size:25px;line-height:1.5;color:#fff;margin-top:24px}
+.strip{display:flex;align-items:center;gap:4px;margin-top:22px}
+.strip span{width:200px;font:600 20px var(--mono)}
+.strip s{width:15px;height:34px;background:var(--blue)}
+.strip s.n{background:var(--lime)}
+.strip s.c{background:var(--lime);opacity:.45}
+.stack{position:absolute;right:80px;top:230px;width:900px;height:690px;perspective:1700px}
+.layers{position:absolute;left:190px;top:-30px;width:520px;height:600px;transform-style:preserve-3d;animation:turn 12s ease-in-out infinite}
+@keyframes turn{0%,100%{transform:rotateY(-12deg)}50%{transform:rotateY(12deg)}}
+.plane{position:absolute;left:0;width:520px;height:292px;border:2px solid;transform:rotateX(68deg);transform-style:preserve-3d;background:rgba(3,7,18,.72);box-shadow:0 0 40px rgba(34,211,238,.12)}
+.plane i{position:absolute;border-radius:50%;width:190px;height:190px;filter:blur(18px)}
+.plane b{position:absolute;left:14px;bottom:10px;font:800 34px var(--display)}
+.p1{top:-10px;border-color:var(--blue)} .p2{top:135px;border-color:var(--cyan)} .p3{top:280px;border-color:var(--snow)} .p4{top:425px;border-color:var(--lime);border-width:4px}
+
+/* === SLIDE 7: TIMELINE === */
+.s7l{position:absolute;left:96px;top:232px;width:1230px}
+.s7l ul.pts li{font-size:31px;margin-bottom:18px}
+.s7l .formula{margin-top:46px}
+.left-out{position:absolute;right:96px;top:240px;width:450px}
+.left-out li{position:relative;font-size:31px;padding:16px 0 16px 38px;border-bottom:1px solid var(--line);color:var(--mute);text-decoration:line-through;text-decoration-color:var(--cyan)}
+.left-out li::before{top:calc(16px + .6em - 11px)}
+.time{position:absolute;left:96px;right:96px;top:750px;display:grid;grid-template-columns:repeat(5,1fr);gap:22px;perspective:900px}
+.time div{height:142px;padding:20px;border:2px solid var(--blue);background:var(--panel);border-radius:12px;transform:rotateY(-24deg);font:700 27px/1.15 var(--display)}
+.time div b{display:block;font:600 20px var(--mono);color:var(--lime);margin-bottom:10px}
+
+/* === SLIDE 8: 3D BARS === */
+.s8t{position:absolute;left:96px;top:230px;width:960px}
+.s8t ul.pts{margin-top:72px}
+.s8t table{font-size:28px}
+.s8t th{font-size:26px}
+.s8t th,.s8t td{padding:16px 24px}
+.s8t ul.pts li{font-size:33px;margin-bottom:20px}
+.chart{position:absolute;top:240px;width:340px;height:640px;text-align:center}
+.chart h3{font-size:28px}
+.chart .cap{display:block;margin-top:6px}
+.plot{position:absolute;left:0;right:0;bottom:70px;height:450px;border-bottom:3px solid var(--mute)}
+.bar{position:absolute;bottom:0;width:92px;height:var(--h);transform-origin:bottom;transform:scaleY(0);transition:transform 1.3s var(--ease) .5s}
+.slide.visible .bar{transform:scaleY(1)}
+.bar::before,.bar::after{content:"";position:absolute}
+.bar::before{left:100%;top:-13px;width:26px;height:100%;transform-origin:left;transform:skewY(-45deg) translateY(0);filter:brightness(.55);background:inherit;clip-path:none}
+.bar::after{left:0;bottom:100%;width:100%;height:26px;transform-origin:bottom;transform:skewX(-45deg);filter:brightness(1.35);background:inherit}
+.bar::before{top:-13px}
+.bar.o{left:56px;background:var(--blue)} .bar.n{left:204px;background:var(--lime)}
+.val{position:absolute;bottom:calc(var(--h) + 40px);width:120px;font:600 30px var(--mono)}
+.val.o{left:48px;color:var(--cyan)} .val.n{left:196px;color:var(--lime)}
+.axis{position:absolute;bottom:26px;width:120px;font-size:21px}
+.zero{position:absolute;left:0;bottom:40px;font:400 18px var(--mono);color:var(--mute)}
+
+/* === SLIDE 9: DEMO === */
+.screen{position:absolute;left:360px;top:212px;width:1200px;height:680px;border:2px solid var(--cyan);border-radius:14px;overflow:hidden;box-shadow:0 60px 120px #000,0 0 80px rgba(34,211,238,.18);background:#000}
+.screen video{width:100%;height:100%;object-fit:contain;display:block}
+
+/* === SLIDE 10: CLOSE === */
+.s10t{position:absolute;left:96px;top:164px;width:1340px}
+.s10t td,.s10t th{padding:19px 26px}
+.qr{position:absolute;right:96px;top:220px;width:330px;text-align:center}
+.qr img{width:330px;height:330px;border-radius:14px;border:8px solid var(--snow);image-rendering:pixelated}
+.close{position:absolute;left:96px;right:96px;top:716px;font:800 68px/1.12 var(--display)}
+
+/* === BACKUP + CREDITS === */
+.tbl{position:absolute;left:96px;right:96px;top:250px}
+.tbl th,.tbl td{padding:23px 24px}
+.tbl td:first-child{white-space:nowrap}
+.note{position:absolute;left:96px;right:96px;bottom:90px;font-size:30px;line-height:1.5;color:var(--snow)}
+
+/* === CHROME: progress, counter, editor === */
+#prog{position:fixed;left:0;bottom:0;height:4px;background:var(--lime);z-index:1000;transition:width .5s var(--ease)}
+#count{position:fixed;right:18px;bottom:12px;z-index:1000;font:600 13px var(--mono);color:var(--mute)}
+.edit-hotzone{position:fixed;top:0;left:0;width:80px;height:80px;z-index:10000;cursor:pointer}
+.edit-toggle{position:fixed;top:14px;left:14px;z-index:10001;opacity:0;pointer-events:none;transition:opacity .3s;font:600 14px var(--mono);padding:9px 14px;border:0;border-radius:6px;background:var(--cyan);color:var(--ink);cursor:pointer}
+.edit-toggle.show,.edit-toggle.active{opacity:1;pointer-events:auto}
+[contenteditable="true"]{outline:2px dashed var(--cyan);outline-offset:4px}
+</style>
+</head>
+<body>
+<div class="deck-viewport">
+<main class="deck-stage" id="deckStage">
+<canvas id="space" width="1920" height="1080" aria-hidden="true"></canvas>
+
+<!-- === 1. TITLE === -->
+<section class="slide s1" data-notes="Most videos are filmed wide, but many people watch on a tall phone screen.|Something has to choose which part to show. We make that choice better just after a cut.|Keep this under 20 seconds.">
+  <div style="position:absolute;left:96px;top:120px;width:960px">
+    <h1 class="r" style="--d:1">Cut<em>Guard</em></h1>
+    <p class="sub r" style="--d:2">Keeping the right subject on screen after a cut</p>
+    <p class="lead r" style="--d:3">When the scene changes, AI should learn what to forget.</p>
+    <div class="team r" style="--d:4">
+      <p class="t">Team Saccade:</p>
+      <p>Kamesh N, K Sanjay, Esakkimadan</p>
+      <p class="col">SRM Institute of Science and Technology</p>
+    </div>
+  </div>
+  <div class="rig r" style="--d:3"><div class="scene">
+    <div class="wide"><img src="assets/wide.jpg" alt="Wide bridge scene from Tears of Steel"><div class="box"></div></div>
+    <div class="wireframe"></div>
+    <div class="phone"><img src="assets/crop_cutguard.jpg" alt="The same scene cropped to 9:16 inside a phone"></div>
+  </div></div>
+</section>
+
+<!-- === 2. PROBLEM === -->
+<section class="slide" data-phases="3" data-notes="Ask first: Which would you rather see on your phone, A or B? Wait for the answer, then press the arrow to reveal.|Five frames after a cut, 26 of the 32 frames still show the old scene.|This model predicts attention. It does not track objects.">
+  <div class="head"><p class="kicker r">The problem</p><h2 class="r" style="--d:1">After a cut, AI keeps looking at the old scene</h2></div>
+  <div style="position:absolute;left:96px;top:270px;width:850px">
+    <ul class="pts">
+      <li class="r" style="--d:2">Phone cropping follows where AI predicts people will look</li>
+      <li class="r" style="--d:3">The model remembers the last <em>32 frames</em></li>
+      <li class="r" style="--d:4">Just after a cut, most of those frames still show the <em>old scene</em></li>
+      <li class="r" style="--d:5">The crop can miss the new subject: a face cut in half, or empty space</li>
+      <li class="r" style="--d:6">Affects news, sports, trailers, ads and short videos</li>
+    </ul>
+  </div>
+  <div class="vote">
+    <div class="flip">
+      <div class="face"><img src="assets/crop_original.jpg" alt="Crop A"><div class="tag">A</div></div>
+      <div class="face back o"><img src="assets/crop_original.jpg" alt=""><div class="tag">A · Original</div></div>
+    </div>
+    <div class="flip">
+      <div class="face"><img src="assets/crop_cutguard.jpg" alt="Crop B"><div class="tag">B</div></div>
+      <div class="face back n"><img src="assets/crop_cutguard.jpg" alt=""><div class="tag">B · CutGuard</div></div>
+    </div>
+  </div>
+  <p class="ask">Which would you rather see on your phone?</p>
+  <div class="graph card">
+    <h3>Attention left on the old shot</h3>
+    <p class="cap" style="margin:8px 0 6px">Hard cuts · redrawn from results/comparison_chart.png</p>
+    <svg id="curve" viewBox="0 0 910 530" width="780" height="454" role="img" aria-label="Attention left on the old shot over 30 frames after a cut"></svg>
+  </div>
+  <div class="idea r" style="--d:7"><b>Key idea</b><span>The model's memory helps inside a scene but misleads it when the scene changes.</span></div>
+</section>
+
+<!-- === 3. SOLUTION === -->
+<section class="slide" data-notes="Clearing the memory at each cut is the obvious fix. We tested it, and the match with human gaze dropped from 0.696 to 0.643.|CutGuard finds the cut, compares the prediction with and without the old scene, and mixes them.|It learns where people look. It does not recognise who the subject is.">
+  <div class="head"><p class="kicker r">Our solution</p><h2 class="r" style="--d:1">Learn what to <em>forget</em></h2></div>
+  <div class="three">
+    <div class="r" style="--d:2"><div class="card g tilt"><div class="mem" data-mem="keep"></div><h3>Keep everything</h3><p>Attention stays on the old scene</p></div></div>
+    <div class="r" style="--d:4"><div class="card g tilt"><div class="mem" data-mem="forget"></div><h3>Forget everything</h3><p>Loses useful context, and accuracy falls</p></div></div>
+    <div class="r" style="--d:6"><div class="card us tilt"><div class="mem" data-mem="learn"></div><h3><em>CutGuard:</em> learn the balance</h3><p>Learns how much of the old scene to keep</p></div></div>
+  </div>
+  <p class="proof r" style="--d:7">Trained on <em>real human eye-tracking data</em>, not hand-made rules</p>
+  <div class="idea r" style="--d:8"><b>Key idea</b><span>Don't remember everything, and don't forget everything. Learn the balance from how people really look.</span></div>
+</section>
+
+<!-- === 4. DIFFERENCE === -->
+<section class="slide" data-notes="Think of 5,376 small dials across the picture, each deciding how much of the past to keep.|We don't claim to be the first to study this. Our contribution is this learned, point-by-point mix.">
+  <div class="head"><p class="kicker r">What makes it different</p><h2 class="r" style="--d:1">A decision at every point in the frame</h2></div>
+  <div class="s4l">
+    <ul class="pts">
+      <li class="r" style="--d:2">One choice for the whole frame is too simple</li>
+      <li class="r" style="--d:3">A separate weight at each point of a <em>56 × 96 grid</em></li>
+      <li class="r" style="--d:4">The same large model is reused: no second large model</li>
+      <li class="r" style="--d:5">The decision network is tiny: <em>8,433 parameters</em></li>
+    </ul>
+    <table class="r" style="--d:6">
+      <tr><th>Approach</th><th>How it handles a cut</th></tr>
+      <tr><td>Keep everything</td><td>Ignores the cut</td></tr>
+      <tr><td>Reset</td><td>Same rule everywhere: forget</td></tr>
+      <tr><td>Fixed fade</td><td>Same timing everywhere</td></tr>
+      <tr class="us"><td>CutGuard</td><td>Learned, and different at each point</td></tr>
+    </table>
+  </div>
+  <div class="betabox r" style="--d:3">
+    <canvas id="beta" width="96" height="56" aria-label="Animated illustration of the beta weight grid"></canvas>
+    <div class="scale cap"><span>β 0 · keep old</span><span class="ramp"></span><span>β 1 · trust new</span></div>
+    <p class="cap">Illustration of the 56 × 96 β grid (not model output)</p>
+  </div>
+  <div class="idea r" style="--d:7"><b>Key idea</b><span>The old scene may still matter in one area and not in another, so the decision changes across the picture.</span></div>
+</section>
+
+<!-- === 5. ARCHITECTURE === -->
+<section class="slide" data-notes="Follow the arrows from left to right.|ViNet-S and TransNet V2 are open models made by others. We fine-tuned ViNet-S and built the controller.|The extra run happens only for 30 frames after a cut, about one second.">
+  <div class="head"><p class="kicker r">System architecture</p><h2 class="r" style="--d:1;font-size:60px;max-width:none">Two open models do the heavy work. <em>Our controller decides.</em></h2></div>
+  <div class="flow r tilt" style="--d:2">
+    <svg viewBox="0 0 1728 560" aria-hidden="true">
+      <path d="M270 280 C320 280 320 74 380 74"/><path d="M270 280H380"/><path d="M270 280 C320 280 320 486 380 486"/>
+      <path d="M650 74 C820 74 820 250 900 250"/><path d="M650 280H900"/><path d="M650 486 C820 486 820 310 900 310"/>
+      <path d="M1170 280H1210"/><path d="M1430 280H1470"/>
+    </svg>
+    <div class="node" style="left:0;top:218px">Wide video<small>input</small></div>
+    <div class="node" style="left:380px;top:12px">TransNet V2<small>finds cuts</small></div>
+    <div class="node" style="left:380px;top:218px">ViNet-S<small>normal memory</small></div>
+    <div class="node" style="left:380px;top:424px">ViNet-S<small>old scene removed</small></div>
+    <span class="lbl" style="left:720px;top:246px">P_old</span><span class="lbl" style="left:720px;top:492px">P_new</span>
+    <div class="node us" style="left:900px;top:204px;height:152px">CutGuard<br>controller<small>our part</small></div>
+    <div class="node" style="left:1210px;top:218px;width:220px">Final map<small>attention</small></div>
+    <div class="node" style="left:1470px;top:218px;width:258px">9:16 video<small>phone crop</small></div>
+  </div>
+  <div class="steps5 r" style="--d:4"><span><b>1</b>Find cuts</span><span><b>2</b>Predict with memory</span><span><b>3</b>Predict again after a cut</span><span><b>4</b>Mix the two</span><span><b>5</b>Crop to 9:16</span></div>
+  <div class="idea r" style="--d:5"><b>Key idea</b><span>Trusted open models do the heavy work; our small controller makes the decision at each cut.</span></div>
+</section>
+
+<!-- === 6. HOW IT WORKS === -->
+<section class="slide" data-notes="Imagine walking from a party into a library. P_old is still thinking about the party. P_new has no memory of it. CutGuard decides how much of the party still matters.|These are not two models. It is one model given two different memories.|After mixing, we rescale the map so it adds up to 1.">
+  <div class="head"><p class="kicker r">How it works</p><h2 class="r" style="--d:1">P_old, P_new and <em>β</em></h2></div>
+  <div class="s6l">
+    <ul class="pts">
+      <li class="r" style="--d:2"><i class="o">P_old:</i> normal memory, old scene included</li>
+      <li class="r" style="--d:3"><i class="o">P_new:</i> same model, old frames replaced by the first new frame</li>
+      <li class="r" style="--d:4"><em>β (beta):</em> how much to trust P_new at each point, 0 to 1</li>
+    </ul>
+    <p class="formula r" style="--d:5">Final = (1 − β) × <i class="o">P_old</i> + β × <em>P_new</em></p>
+    <div class="strip r" style="--d:6" data-strip="old"><span>P_old memory</span></div>
+    <div class="strip r" style="--d:7" data-strip="new"><span>P_new memory</span></div>
+    <p class="cap r" style="--d:7">32 frames, 5 after a cut · blue: old scene · lime: new · faded: copies</p>
+  </div>
+  <div class="stack r" style="--d:3">
+    <div class="layers">
+      <div class="plane p1"><i style="left:40px;top:50px;background:var(--blue)"></i><b>P_old</b></div>
+      <div class="plane p2"><i style="left:290px;top:50px;background:var(--cyan)"></i><b>P_new</b></div>
+      <div class="plane p3"><i style="left:250px;top:30px;width:270px;height:230px;background:var(--snow);opacity:.5"></i><b>β weights</b></div>
+      <div class="plane p4"><i style="left:270px;top:50px;background:var(--lime)"></i><i style="left:60px;top:70px;background:var(--blue);opacity:.35"></i><b><em>Final map</em></b></div>
+    </div>
+    <p class="cap" style="position:absolute;bottom:0;width:100%;text-align:center;font-size:22px;color:var(--snow)">Schematic of the four maps (not model output)</p>
+  </div>
+  <div class="idea r" style="--d:8"><b>Key idea</b><span>β near 0 keeps the old context. β near 1 trusts the new scene.</span></div>
+</section>
+
+<!-- === 7. IMPLEMENTATION === -->
+<section class="slide" data-notes="We split the data by video, so the model never trained on a test video.|We tested several extra ideas and kept only what helped. The failed tests are in our notebooks too.|It is a command-line program. There is no website, server or database yet.">
+  <div class="head"><p class="kicker r">Hands-on implementation and tech stack</p><h2 class="r" style="--d:1">A working program, from start to finish</h2></div>
+  <div class="s7l">
+    <ul class="pts">
+      <li class="r" style="--d:2"><em>Data:</em> 82 DIEM videos with eye tracking (44 training, 8 validation, 30 test)</li>
+      <li class="r" style="--d:3"><em>Cuts:</em> 1,831 found automatically, 60 checked by hand, 56 correct</li>
+      <li class="r" style="--d:4"><em>Training:</em> fine-tuned ViNet-S, then trained the controller on 369 cuts</li>
+      <li class="r" style="--d:5"><em>Tools:</em> Python, PyTorch, OpenCV, NumPy, FFmpeg, Tesla T4 GPU</li>
+    </ul>
+    <p class="formula r" style="--d:6;font-size:30px;width:900px">$ python infer.py input.mp4 --out output.mp4</p>
+  </div>
+  <div class="left-out card r" style="--d:6"><h3>Tried and left out</h3><ul style="margin-top:14px"><li>Optical-flow memory</li><li>Guided filter</li><li>Bleed penalty</li><li>Image inputs</li></ul></div>
+  <div class="time">
+    <div class="r" style="--d:6"><b>01</b>Prepare gaze data</div><div class="r" style="--d:7"><b>02</b>Find cuts</div><div class="r" style="--d:8"><b>03</b>Fine-tune</div><div class="r" style="--d:9"><b>04</b>Train controller</div><div class="r" style="--d:10"><b>05</b>Test and package</div>
+  </div>
+  <div class="idea r" style="--d:11"><b>Key idea</b><span>It runs from start to finish on any video, not only as a trained model.</span></div>
+</section>
+
+<!-- === 8. RESULTS === -->
+<section class="slide" data-notes="Bleed means attention left on the old scene beyond what real people leave there. Ours is 23% lower than the original.|Reset has even less bleed, but it forgets too much, so its match with people is much worse.|Fine-tuning gives most of the gain in CC. The controller adds a little more and cuts bleed from 0.053 to 0.047.|The average gain in the phone crop is small. It helps most on difficult cuts.">
+  <div class="head"><p class="kicker r">Results</p><h2 class="r" style="--d:1">Closer to human gaze, <em>23% less bleed</em></h2></div>
+  <div class="s8t">
+    <table class="r" style="--d:2">
+      <tr><th>196 hard cuts, DIEM test set</th><th>Match with gaze (CC)&nbsp;↑</th><th>Excess Bleed&nbsp;↓</th></tr>
+      <tr><td>ViNet-S (original)</td><td>0.696</td><td>0.061</td></tr>
+      <tr><td>Reset at cuts</td><td>0.643</td><td><b>0.039</b></td></tr>
+      <tr><td>ViNet-S, fine-tuned</td><td>0.723</td><td>0.053</td></tr>
+      <tr class="us"><td>CutGuard (ours)</td><td>0.729</td><td>0.047</td></tr>
+    </table>
+    <ul class="pts">
+      <li class="r" style="--d:3">Match with human gaze: <em>0.696 → 0.729</em></li>
+      <li class="r" style="--d:4">Attention stuck on the old scene: <em>23% lower</em></li>
+      <li class="r" style="--d:5">Real viewers kept inside the crop: <em>88.1% → 88.9%</em></li>
+    </ul>
+  </div>
+  <!-- bar height = value / axis max × 450px, both axes start at zero -->
+  <div class="chart r" style="--d:3;left:1110px"><h3>CC ↑</h3><span class="cap">higher is better</span>
+    <div class="plot"><div class="bar o" style="--h:391px"></div><div class="bar n" style="--h:410px"></div><span class="val o" style="--h:391px">0.696</span><span class="val n" style="--h:410px">0.729</span></div>
+    <span class="axis" style="left:48px">Original</span><span class="axis" style="left:196px">CutGuard</span><span class="zero">0</span></div>
+  <div class="chart r" style="--d:4;left:1484px"><h3>Excess Bleed ↓</h3><span class="cap">lower is better</span>
+    <div class="plot"><div class="bar o" style="--h:390px"></div><div class="bar n" style="--h:300px"></div><span class="val o" style="--h:390px">0.061</span><span class="val n" style="--h:300px">0.047</span></div>
+    <span class="axis" style="left:48px">Original</span><span class="axis" style="left:196px">CutGuard</span><span class="zero">0</span></div>
+  <div class="idea r" style="--d:6"><b>Key idea</b><span>CutGuard looks where people look more often, and lets go of the old scene better than the original model.</span></div>
+</section>
+
+<!-- === 9. DEMO === -->
+<section class="slide" data-notes="Before playing: Blue is the original. Red is ours.|Stay quiet during the slow motion, then point at the person.|It isn't better every time, so we show you a miss as well.|Live talk only, if you have 5_viewer_proof.mp4: These dots are real people's eyes. The original crop keeps 38% of them here, and ours keeps 67%. We chose this cut because the original struggles on it.|Press V to play or pause.">
+  <div class="head" style="top:56px"><p class="kicker r">Demo</p><h2 class="r" style="--d:1">Original vs <em>CutGuard</em></h2></div>
+  <div class="screen r" style="--d:2"><video id="demo" src="assets/cutguard_demo.mp4" controls playsinline preload="auto"></video></div>
+  <div class="idea r" style="--d:5;bottom:36px"><b>Key idea</b><span>The difference shows just after the cut, when one crop cuts the person off and the other keeps them in view.</span></div>
+</section>
+
+<!-- === 10. LIMITS AND CLOSE === -->
+<section class="slide" data-notes="State the limits yourself before they ask.|ViNet-S and DIEM allow non-commercial use only, so a product would need new licences or data.|End with the closing line, then stop talking.">
+  <div class="head"><p class="kicker r">Limits, impact and next steps</p></div>
+  <div class="s10t">
+    <table class="r" style="--d:1">
+      <tr><th>Limits today</th><th>Next steps</th></tr>
+      <tr><td>Not real time: about 121 ms per model run on a T4 GPU</td><td><b>Smaller, faster model</b></td></tr>
+      <tr><td>Attention moves less than real eyes do (0.73, ideal 1)</td><td><b>Train it to match real eye movement</b></td></tr>
+      <tr><td>Tested on one dataset</td><td><b>Test on DHF1K and LEDOV</b></td></tr>
+      <tr><td>Not tested on phones</td><td><b>Measure speed and power on a phone</b></td></tr>
+    </table>
+    <p class="r" style="--d:2;font-size:31px;margin-top:32px;color:var(--snow)"><i class="o">Where it could help:</i> news, sports, trailers, ads and short videos</p>
+  </div>
+  <div class="qr r" style="--d:3"><img src="assets/qr.png" alt="QR code to the CutGuard repository"><p class="cap" style="margin-top:14px">github.com/KAMESH-ai/CutGuard</p></div>
+  <p class="close r" style="--d:5">When a scene changes, a model should learn <em>what to forget.</em> That is CutGuard.</p>
+  <div class="idea r" style="--d:6"><b>Key idea</b><span>The idea works and has been measured. Speed and wider testing come next.</span></div>
+</section>
+
+<!-- === BACKUP A === -->
+<section class="slide" data-notes="Only for questions.">
+  <div class="head"><p class="kicker r">Backup A · only for questions</p><h2 class="r" style="--d:1">Full comparison of six methods</h2></div>
+  <div class="tbl r" style="--d:2"><table>
+    <tr><th>Method</th><th>CC ↑</th><th>NSS ↑</th><th>SIM ↑</th><th>AUC-J ↑</th><th>Excess Bleed ↓</th><th>Total Gap ↓</th><th>Recovery ↓</th></tr>
+    <tr><td>ViNet-S</td><td>0.6955</td><td>2.989</td><td>0.565</td><td>0.928</td><td>0.0606</td><td>0.0858</td><td>2.05</td></tr>
+    <tr><td>Reset at cuts</td><td>0.6434</td><td>2.770</td><td>0.532</td><td>0.915</td><td><b>0.0387</b></td><td>0.0947</td><td>5.77</td></tr>
+    <tr><td>Fixed fade</td><td>0.7044</td><td>3.034</td><td>0.570</td><td>0.930</td><td>0.0489</td><td><b>0.0766</b></td><td>1.92</td></tr>
+    <tr><td>CutGuard, Round 1</td><td>0.7100</td><td>3.050</td><td>0.579</td><td>0.930</td><td>0.0483</td><td>0.0781</td><td>1.71</td></tr>
+    <tr><td>ViNet-S, fine-tuned</td><td>0.7230</td><td>3.048</td><td>0.583</td><td>0.931</td><td>0.0534</td><td>0.0845</td><td>1.37</td></tr>
+    <tr class="us"><td>CutGuard</td><td>0.7286</td><td>3.080</td><td>0.591</td><td>0.932</td><td>0.0467</td><td>0.0790</td><td>1.32</td></tr>
+  </table></div>
+</section>
+
+<!-- === BACKUP B === -->
+<section class="slide" data-notes="Only for questions.">
+  <div class="head"><p class="kicker r">Backup B · only for questions</p><h2 class="r" style="--d:1">Whole-video results</h2></div>
+  <div class="tbl r" style="--d:2"><table>
+    <tr><th>Method</th><th>CC ↑</th><th>s-AUC ↑</th><th>TCC ↑</th><th>Flicker (ideal 1)</th><th>Object gap ↓</th></tr>
+    <tr><td>One frame only</td><td>0.662</td><td>0.733</td><td>0.758</td><td><b>0.828</b></td><td>0.157</td></tr>
+    <tr><td>ViNet-S</td><td>0.711</td><td><b>0.773</b></td><td>0.791</td><td>0.814</td><td>0.135</td></tr>
+    <tr><td>ViNet-S, fine-tuned</td><td>0.745</td><td>0.769</td><td>0.790</td><td>0.738</td><td>0.136</td></tr>
+    <tr class="us"><td>CutGuard</td><td>0.747</td><td>0.770</td><td>0.793</td><td>0.734</td><td>0.133</td></tr>
+  </table></div>
+  <p class="note r" style="--d:3">Compared with ViNet-S, CC is clearly better and flicker is further from 1. s-AUC, TCC and object gap show no clear difference.</p>
+</section>
+
+<!-- === BACKUP C === -->
+<section class="slide" data-notes="Only for questions.">
+  <div class="head"><p class="kicker r">Backup C · only for questions</p><h2 class="r" style="--d:1">What we tried and left out</h2></div>
+  <div class="tbl r" style="--d:2"><table style="font-size:33px">
+    <tr><th>Experiment</th><th>What happened</th></tr>
+    <tr><td>Optical-flow memory</td><td>Attention became too smooth</td></tr>
+    <tr><td>Guided filter</td><td>CC up slightly, flicker further from 1</td></tr>
+    <tr><td>Penalty on bleed</td><td>Less bleed, but CC fell; never beat Reset</td></tr>
+    <tr><td>Hold and centre maps</td><td>CC up, but bleed clearly worse</td></tr>
+    <tr><td>Images as controller input</td><td>No gain</td></tr>
+  </table></div>
+</section>
+
+<!-- === CREDITS === -->
+<section class="slide" data-notes="">
+  <div class="head"><p class="kicker r">Credits</p><h2 class="r" style="--d:1">Built on open work</h2></div>
+  <div style="position:absolute;left:96px;top:290px;width:1600px"><ul class="pts">
+    <li class="r" style="--d:2">ViNet-S: Girmaji et al., ICASSP 2025, CC BY-NC-SA 4.0</li>
+    <li class="r" style="--d:3">Shot detection: TransNet V2</li>
+    <li class="r" style="--d:4">Eye-tracking data: DIEM project, CC BY-NC-SA 3.0</li>
+    <li class="r" style="--d:5">Demo video: <em>Tears of Steel</em>, (CC) Blender Foundation, mango.blender.org, CC BY 3.0</li>
+    <li class="r" style="--d:6">SAM 2: used for evaluation only</li>
+  </ul></div>
+</section>
+</main>
+</div>
+
+<div id="prog"></div><div id="count"></div>
+<div class="edit-hotzone"></div>
+<button class="edit-toggle" id="editToggle" title="Edit mode (E)">Edit text (E)</button>
+
+<script>
+/* === SLIDE CONTROLLER === arrows/space/page keys, wheel, swipe, click-through phases */
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const stage=$('#deckStage'), slides=$$('.slide'), video=$('#demo');
+const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let cur=0, notesWin=null;
+
+function fit(){const f=Math.min(innerWidth/1920,innerHeight/1080);
+  stage.style.transform=`translate(${(innerWidth-1920*f)/2}px,${(innerHeight-1080*f)/2}px) scale(${f})`;}
+addEventListener('resize',fit);
+
+function show(i,phase=0){
+  cur=Math.max(0,Math.min(i,slides.length-1));
+  slides.forEach((s,n)=>{s.classList.toggle('active',n===cur);s.classList.toggle('visible',n===cur);s.classList.toggle('past',n<cur);});
+  if(slides[cur].dataset.phases) slides[cur].dataset.phase=phase;
+  if(!video.closest('.slide').classList.contains('active')) video.pause();
+  else if(video.paused){if(video.ended)video.currentTime=0;video.play().catch(()=>{});}
+  $('#prog').style.width=(cur+1)/slides.length*100+'%';
+  $('#count').textContent=(cur+1)+' / '+slides.length;
+  history.replaceState(null,'','#'+(cur+1));
+  drawNotes();
+}
+function step(d){
+  const s=slides[cur], n=+s.dataset.phases||1, p=+s.dataset.phase||0;
+  if(n>1&&p+d>=0&&p+d<n){s.dataset.phase=p+d;return;}
+  if(cur+d<0||cur+d>=slides.length)return;
+  show(cur+d, d<0?(+slides[cur+d].dataset.phases||1)-1:0);
+}
+addEventListener('keydown',e=>{
+  if(e.target.isContentEditable){if(e.key==='Escape')e.target.blur();if(!((e.ctrlKey||e.metaKey)&&e.key==='s'))return;}
+  const k=e.key.toLowerCase();
+  if((e.ctrlKey||e.metaKey)&&k==='s'){e.preventDefault();save();return;}
+  if(e.ctrlKey||e.metaKey||e.altKey)return;
+  if(['arrowright','arrowdown','pagedown',' '].includes(k)){e.preventDefault();step(1);}
+  else if(['arrowleft','arrowup','pageup'].includes(k)){e.preventDefault();step(-1);}
+  else if(k==='home')show(0); else if(k==='end')show(slides.length-1);
+  else if(k==='e')toggleEdit();
+  else if(k==='n')openNotes();
+  else if(k==='v')video.paused?video.play():video.pause();
+  else if(k==='f')document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();
+});
+let lock=0;
+addEventListener('wheel',e=>{const t=Date.now();if(t<lock||Math.abs(e.deltaY)<20)return;lock=t+800;step(e.deltaY>0?1:-1);},{passive:true});
+let tx=null;
+addEventListener('touchstart',e=>tx=e.target.closest('video,button')?null:e.touches[0].clientX,{passive:true});
+addEventListener('touchend',e=>{if(tx===null)return;const d=e.changedTouches[0].clientX-tx;if(Math.abs(d)>50)step(d<0?1:-1);},{passive:true});
+
+/* === SPEAKER NOTES === press N: a separate window, so the audience never sees them */
+function openNotes(){notesWin=window.open('','cgnotes','width=620,height=560');drawNotes();}
+function drawNotes(){
+  if(!notesWin||notesWin.closed)return;
+  const b=notesWin.document.body; notesWin.document.title='CutGuard notes';
+  b.style.cssText='background:#030712;color:#F9FAFB;font:22px/1.5 Segoe UI,sans-serif;padding:24px';
+  b.textContent='';
+  const h=notesWin.document.createElement('h3');h.textContent='Slide '+(cur+1)+' of '+slides.length;h.style.color='#22D3EE';b.append(h);
+  (slides[cur].dataset.notes||'').split('|').forEach(t=>{const p=notesWin.document.createElement('p');p.textContent=t;b.append(p);});
+}
+
+/* === BUILT PIECES === memory bars, frame strips, attention graph */
+$$('[data-mem]').forEach(m=>{for(let i=0;i<24;i++){const b=document.createElement('s');b.style.setProperty('--i',i);
+  const mode=m.dataset.mem; if(mode==='forget'&&i<19)b.className='z';
+  if(mode==='learn'){b.className='l';b.style.height=(22+78*Math.pow(i/23,1.7))+'%';}
+  m.append(b);}});
+$$('[data-strip]').forEach(r=>{for(let i=0;i<32;i++){const b=document.createElement('s');
+  if(i>=26)b.className='n';else if(r.dataset.strip==='new')b.className='c';r.append(b);}});
+
+/* values traced from results/comparison_chart.png, bottom-right panel */
+const C={human:[.401,.397,.381,.324,.265,.213,.172,.146,.123,.104,.088,.076,.067,.057,.051,.043,.039,.035,.032,.030,.028,.029,.029,.028,.029,.030,.032,.033,.036,.039],
+ vinet:[.303,.271,.267,.237,.234,.209,.208,.186,.181,.160,.157,.145,.141,.131,.128,.120,.116,.110,.107,.104,.100,.097,.095,.094,.088,.087,.086,.085,.082,.084],
+ ours:[.281,.231,.224,.192,.185,.158,.149,.133,.129,.120,.119,.115,.113,.110,.107,.103,.101,.099,.096,.097,.093,.093,.092,.092,.090,.090,.090,.092,.090,.093]};
+(()=>{const X=f=>70+f*(810/29), Y=v=>460-v*(440/.42); let h='';
+  for(let v=0;v<=.401;v+=.1)h+=`<line x1="70" x2="880" y1="${Y(v)}" y2="${Y(v)}" stroke="rgba(249,250,251,.14)"/><text x="58" y="${Y(v)+6}" text-anchor="end">${v.toFixed(1)}</text>`;
+  for(let f=0;f<=25;f+=5)h+=`<text x="${X(f)}" y="488" text-anchor="middle">${f}</text>`;
+  h+='<text x="475" y="522" text-anchor="middle">frames after cut</text>';
+  [['human','#F9FAFB','Human eyes'],['vinet','#1D4ED8','ViNet-S (original)'],['ours','#A3E635','CutGuard']].forEach(([k,c,n],i)=>{
+    h+=`<polyline fill="none" stroke="${c}" stroke-width="6" stroke-linejoin="round" points="${C[k].map((v,f)=>X(f)+','+Y(v)).join(' ')}"/><rect x="600" y="${30+i*36}" width="34" height="8" fill="${c}"/><text x="648" y="${40+i*36}">${n}</text>`;});
+  $('#curve').innerHTML=`<g fill="#F9FAFB" font-family="JetBrains Mono,monospace" font-size="18">${h}</g>`;
+})();
+
+/* === BETA GRID === illustrative moving weights on a real 56×96 lattice */
+const bx=$('#beta').getContext('2d'), img=bx.createImageData(96,56);
+const stops=[[3,7,18],[29,78,216],[34,211,238],[163,230,53]];
+function beta(t){
+  for(let y=0;y<56;y++)for(let x=0;x<96;x++){
+    const g=(cx,cy,r)=>Math.exp(-((x-cx)**2+(y-cy)**2)/(r*r));
+    let v=.12+.85*g(66+6*Math.sin(t/1400),24+4*Math.cos(t/1100),17)+.5*g(24,36+5*Math.sin(t/900),12)+.07*Math.sin(x*.4+t/500)*Math.cos(y*.5-t/700);
+    v=Math.max(0,Math.min(.999,v))*3; const i=v|0,f=v-i,p=(y*96+x)*4;
+    for(let c=0;c<3;c++)img.data[p+c]=stops[i][c]+(stops[i+1][c]-stops[i][c])*f;
+    img.data[p+3]=255;
+  }
+  bx.putImageData(img,0,0);
+}
+
+/* === 3D BACKGROUND === perspective floor + drifting 9:16 frames */
+const sx=$('#space').getContext('2d');
+const frames=Array.from({length:22},(_,i)=>({x:((i*733)%3200)-1600,y:((i*419)%1100)-650,z:(i*277)%2400+200,r:i}));
+let mx=0,my=0,camX=0,camY=0,depth=0;
+addEventListener('mousemove',e=>{mx=e.clientX/innerWidth-.5;my=e.clientY/innerHeight-.5;
+  $$('.tilt',slides[cur]).forEach(el=>{el.style.setProperty('--ry',mx*7+'deg');el.style.setProperty('--rx',-my*5+'deg');});});
+function space(t){
+  camX+=(mx*140+cur*90-camX)*.04; camY+=(my*80-camY)*.04; depth+=(cur*420+t*.03-depth)*.05;
+  sx.clearRect(0,0,1920,1080);
+  const pr=(x,y,z)=>{const k=800/z;return[960+(x-(camX-cur*90))*k,470+(y-camY)*k];};
+  const line=(a,b)=>{sx.beginPath();sx.moveTo(...a);sx.lineTo(...b);sx.stroke();};
+  sx.lineWidth=1;
+  for(let i=0;i<22;i++){const z=((i*160-depth%160)+3520)%3520+220;sx.strokeStyle=`rgba(29,78,216,${Math.max(0,.72-z/6000)})`;line(pr(-4000,560,z),pr(4000,560,z));}
+  sx.strokeStyle='rgba(29,78,216,.34)';for(let x=-4000;x<=4000;x+=320)line(pr(x,560,220),pr(x,560,3600));
+  frames.forEach(f=>{const z=(((f.z-depth*.6)%2400)+2400)%2400+300,k=800/z,[px,py]=pr(f.x,f.y,z);
+    const w=90*k,h=160*k,a=Math.cos(t/2600+f.r);
+    sx.strokeStyle=f.r%5===0?`rgba(163,230,53,${.2*k})`:`rgba(34,211,238,${.16*k})`;
+    sx.beginPath();sx.moveTo(px,py);sx.lineTo(px+w*a,py+w*.12);sx.lineTo(px+w*a,py+h-w*.12);sx.lineTo(px,py+h);sx.closePath();sx.stroke();});
+}
+function loop(t){space(t);if(slides[cur].contains(bx.canvas))beta(t);if(!calm)requestAnimationFrame(loop);}
+
+/* === INLINE EDITING === press E (or hover top-left); edits autosave, Ctrl+S downloads a copy */
+const editable=$$('.slide h1,.slide h2,.slide h3,.slide p,.slide li,.slide td,.slide th');
+const KEY='cutguard-deck-edits-v2';
+let store={};try{store=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){}
+editable.forEach((el,i)=>{if(el.dataset.strip)return;if(store[i]!==undefined)el.innerHTML=store[i];
+  el.addEventListener('input',()=>{store[i]=el.innerHTML;try{localStorage.setItem(KEY,JSON.stringify(store))}catch(e){}});});
+const btn=$('#editToggle');let editing=false,hide;
+function toggleEdit(){editing=!editing;btn.classList.toggle('active',editing);btn.textContent=editing?'Editing · Ctrl+S saves':'Edit text (E)';
+  editable.forEach(el=>el.contentEditable=editing);}
+btn.onclick=()=>{toggleEdit();btn.blur();};
+[$('.edit-hotzone'),btn].forEach(el=>{el.onmouseenter=()=>{clearTimeout(hide);btn.classList.add('show')};
+  el.onmouseleave=()=>hide=setTimeout(()=>{if(!editing)btn.classList.remove('show')},400);});
+$('.edit-hotzone').onclick=toggleEdit;
+const pristine=document.documentElement.cloneNode(true);
+function save(){
+  const doc=pristine.cloneNode(true);
+  const out=$$('.slide h1,.slide h2,.slide h3,.slide p,.slide li,.slide td,.slide th',doc);
+  editable.forEach((el,i)=>{if(store[i]!==undefined)out[i].innerHTML=store[i];});
+  /* drop script-built children so they are not duplicated on reload */
+  $$('[data-mem]',doc).forEach(m=>m.textContent='');$$('[data-strip] s',doc).forEach(s=>s.remove());
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['<!DOCTYPE html>\n'+doc.outerHTML],{type:'text/html'}));
+  a.download='index.html';a.click();URL.revokeObjectURL(a.href);
+}
+
+/* === START === */
+fit();show((parseInt(location.hash.slice(1))||1)-1);beta(0);requestAnimationFrame(loop);
+</script>
+</body>
+</html>
